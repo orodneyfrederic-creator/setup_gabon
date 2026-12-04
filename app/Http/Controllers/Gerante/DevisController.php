@@ -8,7 +8,6 @@ use App\Models\LigneDevis;
 use App\Models\Produit;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -63,7 +62,6 @@ class DevisController extends Controller
 
             $devis = Devis::create([
                 'numero' => $numero,
-                'id_ut' => Auth::guard('web')->check() ? Auth::guard('web')->id() : null,
                 'client_nom' => $validated['client_nom'],
                 'client_email' => $validated['client_email'] ?? null,
                 'client_tel' => $validated['client_telephone'],
@@ -120,7 +118,9 @@ class DevisController extends Controller
         }
 
         $devi->load('lignes.produit');
-        $produits = Produit::where('quantite', '>', 0)->get();
+        $produits = Produit::where('quantite', '>', 0)
+            ->orWhereIn('id', $devi->lignes->pluck('id_p'))
+            ->get();
 
         return view('gerante.devis.edit', compact('devi', 'produits'));
     }
@@ -147,10 +147,10 @@ class DevisController extends Controller
 
             $devi->update([
                 'client_nom' => $validated['client_nom'],
-                'client_email' => $validated['client_email'],
-                'client_telephone' => $validated['client_telephone'],
-                'client_entreprise' => $validated['client_entreprise'],
-                'notes' => $validated['notes'],
+                'client_email' => $validated['client_email'] ?? null,
+                'client_tel' => $validated['client_telephone'],
+                'client_entreprise' => $validated['client_entreprise'] ?? null,
+                'notes' => $validated['notes'] ?? null,
             ]);
 
             // Supprimer les anciennes lignes

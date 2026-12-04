@@ -86,7 +86,7 @@ class AccountController extends Controller
         $user = Auth::user();
 
         $commande = Commande::where('id_ut', $user?->id)
-            ->with(['lignesCommandes.produit', 'paiement'])
+            ->with('lignesCommandes.produit')
             ->findOrFail($id);
 
         return view('account.order_detail', compact('commande'));

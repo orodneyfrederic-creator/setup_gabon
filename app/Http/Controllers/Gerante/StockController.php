@@ -40,46 +40,42 @@ class StockController extends Controller
             'motif' => 'required|string|max:255',
         ]);
 
-        try {
-            DB::beginTransaction();
+        $quantite = (int) $validated['quantite'];
+        $type = $validated['type'];
 
-            $quantite = (int) $validated['quantite'];
-            $type = $validated['type'];
+        $estEnregistre = DB::transaction(function () use ($produit, $quantite, $type, $validated): bool {
+            // Verrou : deux sorties simultanées ne peuvent pas faire passer le stock sous zéro
+            $produit = Produit::lockForUpdate()->findOrFail($produit->id);
 
-            if ($type === 'sortie' && $produit->quantite < $quantite) {
-                return back()->with('error', 'Quantité insuffisante en stock pour cette sortie.')->withInput();
+            if ($type === MouvementStock::TYPE_SORTIE && $produit->quantite < $quantite) {
+                return false;
             }
 
-            // Enregistrer le mouvement
             MouvementStock::create([
                 'id_p' => $produit->id,
-                'user_id' => Auth::id(),
-                'type_mouvement' => $type,
+                'type' => $type,
                 'quantite' => $quantite,
                 'motif' => $validated['motif'],
+                'id_ut' => Auth::guard('staff')->id(),
             ]);
 
-            // Mettre à jour le stock du produit
-            if ($type === 'entree') {
-                $produit->increment('quantite', $quantite);
-            } else {
-                $produit->decrement('quantite', $quantite);
-            }
+            $type === MouvementStock::TYPE_ENTREE
+                ? $produit->increment('quantite', $quantite)
+                : $produit->decrement('quantite', $quantite);
 
-            DB::commit();
+            return true;
+        });
 
-            return redirect()->route('gerante.stock.index')->with('success', 'Mouvement de stock enregistré avec succès.');
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-
-            return back()->with('error', 'Une erreur est survenue lors de l\'enregistrement du mouvement: '.$e->getMessage())->withInput();
+        if (! $estEnregistre) {
+            return back()->with('error', 'Quantité insuffisante en stock pour cette sortie.')->withInput();
         }
+
+        return redirect()->route('gerante.stock.index')->with('success', 'Mouvement de stock enregistré avec succès.');
     }
 
     public function historique(Produit $produit)
     {
-        $mouvements = $produit->mouvements()->with('user')->latest()->paginate(20);
+        $mouvements = $produit->mouvements()->with('auteur')->latest()->paginate(20);
 
         return view('gerante.stock.historique', compact('produit', 'mouvements'));
     }

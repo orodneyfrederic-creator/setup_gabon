@@ -89,6 +89,7 @@ class PosController extends Controller
                     'type' => 'sortie',
                     'quantite' => $item['quantite'],
                     'motif' => "Vente Caisse (POS) — {$vente->numero}",
+                    'id_ut' => auth('staff')->id(),
                 ]);
             }
 

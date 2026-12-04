@@ -38,7 +38,7 @@ class CommandeGeranteController extends Controller
     {
         $statut = $request->input('statut');
 
-        $query = Commande::with(['user', 'paiement', 'lignesCommandes.produit', 'lignesCommandes.negociation'])
+        $query = Commande::with(['user', 'lignesCommandes.produit', 'lignesCommandes.negociation'])
             ->latest('id');
 
         if ($statut) {
@@ -65,7 +65,7 @@ class CommandeGeranteController extends Controller
      */
     public function show(Commande $commande)
     {
-        $commande->load(['user', 'paiement', 'lignesCommandes.produit', 'lignesCommandes.negociation']);
+        $commande->load(['user', 'lignesCommandes.produit', 'lignesCommandes.negociation']);
 
         $statutsPossibles = [$commande->statut, ...(self::TRANSITIONS_AUTORISEES[$commande->statut] ?? [])];
 
@@ -97,7 +97,7 @@ class CommandeGeranteController extends Controller
             return back()->with('error', "Transition de statut non autorisée : {$ancienStatut} → {$nouveauStatut}.");
         }
 
-        $staff = Auth::guard('staff')->user() ?? Auth::user();
+        $staff = Auth::guard('staff')->user();
 
         DB::beginTransaction();
         try {
@@ -119,7 +119,7 @@ class CommandeGeranteController extends Controller
                             'type' => 'sortie',
                             'quantite' => $ligne->quantite_com,
                             'motif' => "Vente en ligne commande #{$commande->id}",
-                            'id_ut' => $staff?->id_staff ?? $commande->id_ut,
+                            'id_ut' => $staff?->id_staff,
                         ]);
                     }
                 }
@@ -139,7 +139,7 @@ class CommandeGeranteController extends Controller
                                 'type' => 'entree',
                                 'quantite' => $ligne->quantite_com,
                                 'motif' => "Restauration annulation commande #{$commande->id}",
-                                'id_ut' => $staff?->id_staff ?? $commande->id_ut,
+                                'id_ut' => $staff?->id_staff,
                             ]);
                         }
                     }

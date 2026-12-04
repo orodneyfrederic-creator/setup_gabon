@@ -55,28 +55,8 @@ class User extends Authenticatable
             ->first();
     }
 
-    public function adresses()
-    {
-        return $this->hasMany(Adresse::class, 'id_ut');
-    }
-
-    public function notifications()
-    {
-        return $this->hasMany(Notification::class, 'id_ut');
-    }
-
     public function negociations()
     {
         return $this->hasMany(Negociation::class, 'id_ut');
-    }
-
-    public function conversations()
-    {
-        return $this->hasMany(Conversation::class, 'id_ut_client');
-    }
-
-    public function messages()
-    {
-        return $this->hasMany(Message::class, 'id_ut_expediteur');
     }
 }

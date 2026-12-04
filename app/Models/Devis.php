@@ -17,20 +17,12 @@ class Devis extends Model
         'client_nom',
         'client_email',
         'client_tel',
-        'client_telephone',
         'client_entreprise',
         'statut',
         'notes',
         'date_validite',
-        'id_ut',
-        'user_id',
         'montant_total',
     ];
-
-    public function user()
-    {
-        return $this->belongsTo(User::class, 'id_ut');
-    }
 
     public function lignes()
     {

@@ -124,7 +124,7 @@
                     @endif
                     <div>
                         <p class="text-xs text-slate-500 font-semibold uppercase">Téléphone</p>
-                        <p class="font-bold text-slate-800">{{ $devi->client_telephone }}</p>
+                        <p class="font-bold text-slate-800">{{ $devi->client_tel }}</p>
                     </div>
                     @if($devi->client_email)
                     <div>

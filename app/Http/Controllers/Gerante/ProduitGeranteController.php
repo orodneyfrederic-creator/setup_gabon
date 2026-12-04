@@ -159,8 +159,16 @@ class ProduitGeranteController extends Controller
         return redirect()->route('gerante.produits.index')->with('success', 'Produit mis à jour avec succès.');
     }
 
+    /**
+     * Un produit déjà commandé en ligne ne peut pas être supprimé : ses lignes de commande
+     * disparaîtraient avec lui, alors que les pièces de vente se conservent 10 ans (OHADA).
+     */
     public function destroy(Produit $produit)
     {
+        if ($produit->lignesCommandes()->exists()) {
+            return back()->with('error', 'Ce produit figure dans des commandes en ligne : il ne peut pas être supprimé. Pour le retirer de la vente, mettez son stock à 0.');
+        }
+
         if ($produit->image && $produit->image !== 'produits/default.jpg') {
             Storage::disk('public')->delete($produit->image);
         }

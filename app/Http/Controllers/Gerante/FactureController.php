@@ -184,6 +184,7 @@ class FactureController extends Controller
                 'motif' => $type === 'sortie'
                     ? "Facture {$facture->numero}"
                     : "Annulation facture {$facture->numero}",
+                'id_ut' => auth('staff')->id(),
             ]);
         }
     }

@@ -76,14 +76,19 @@ class CategorieController extends Controller
         return redirect()->route('gerante.categories.index')->with('success', 'Catégorie modifiée avec succès.');
     }
 
+    /**
+     * Une catégorie qui contient encore des produits ne peut pas être supprimée :
+     * chaque produit doit appartenir à une catégorie.
+     */
     public function destroy(Category $category)
     {
+        if ($category->produits()->exists()) {
+            return back()->with('error', 'Cette catégorie contient encore des produits. Déplacez-les dans une autre catégorie avant de la supprimer.');
+        }
+
         if ($category->image) {
             Storage::disk('public')->delete($category->image);
         }
-
-        // Dissocier les produits associés avant suppression
-        $category->produits()->update(['id_cat' => null]);
 
         $category->delete();
 

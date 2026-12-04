@@ -103,14 +103,4 @@ class Commande extends Model
     {
         return $this->hasMany(LigneCommande::class, 'id_c');
     }
-
-    public function paiement()
-    {
-        return $this->hasOne(Paiement::class, 'id_c');
-    }
-
-    public function adresses()
-    {
-        return $this->hasMany(Adresse::class, 'id_c');
-    }
 }

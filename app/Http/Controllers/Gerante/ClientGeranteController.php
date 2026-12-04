@@ -34,7 +34,7 @@ class ClientGeranteController extends Controller
         $client = User::where('role', 'client')
             ->with(['commandes' => function ($q) {
                 $q->orderBy('created_at', 'desc');
-            }, 'adresses'])
+            }])
             ->withCount('commandes')
             ->withSum('commandes', 'montant_c')
             ->findOrFail($id);

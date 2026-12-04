@@ -28,7 +28,8 @@ La plupart des clients arrivent depuis leur téléphone, souvent par un lien par
 13. [Mettre en ligne](#13-mettre-en-ligne)
 14. [Les tests](#14-les-tests)
 15. [Comment le code est organisé](#15-comment-le-code-est-organisé)
-16. [Limites connues et prochaines étapes](#16-limites-connues-et-prochaines-étapes)
+16. [Diagrammes Merise et UML](#16-diagrammes-merise-et-uml)
+17. [Limites connues et prochaines étapes](#17-limites-connues-et-prochaines-étapes)
 
 ---
 
@@ -592,7 +593,28 @@ Les routes `/gerante/*` sont réservées au personnel :
 
 ---
 
-## 16. Limites connues et prochaines étapes
+## 16. Diagrammes Merise et UML
+
+Les diagrammes de l'application sont dans [docs/diagrammes/](docs/diagrammes/), au format draw.io : ouvre-les avec l'application draw.io, le site [app.diagrams.net](https://app.diagrams.net) ou l'extension VS Code « Draw.io Integration ». Ils sont modifiables. Pour un rapport, exporte chaque page en SVG (Fichier → Exporter en → SVG).
+
+| Fichier | Contenu |
+|---|---|
+| `01-MCD.drawio` | Modèle conceptuel (Merise), en 3 pages : 15 entités et 19 associations, dont 4 maillées porteuses de propriétés |
+| `02-MLD.drawio` | Modèle logique en notation textuelle, en 2 pages : une relation par table, clé primaire soulignée, clés étrangères précédées de # |
+| `MLD.md` | Le même MLD en texte, à copier dans un document |
+| `regles_de_gestion.md` | Les règles de gestion (RG1 à RG32), la correspondance avec les tables et les différences avec la méthode Merise |
+| `04-cas-utilisation.drawio` | Vitrine (visiteur, client) et espace boutique (vendeur, gérante, service e-mail) |
+| `05-classes.drawio` | Les 19 modèles Eloquent avec leurs attributs, leurs méthodes et leurs multiplicités, en 5 pages |
+| `06-sequences.drawio` | Commande sans compte, négociation (démarrage et offres), confirmation d'une commande |
+| `07-activites.drawio` | Du panier à la livraison, et négocier un prix |
+| `08-etats.drawio` | Cycles de vie : commande, négociation, devis, facture, ticket SAV et avis |
+| `09-deploiement.drawio` | Serveur web, base MySQL, Gmail, WhatsApp et CDN, avec les protocoles |
+
+Le MCD et le MLD représentent les 19 tables métier de la base MySQL : 15 deviennent des entités et 4 (lignes de commande, de caisse, de devis et de facture) des associations maillées. Les 8 tables techniques de Laravel (sessions, cache, files d'attente, migrations…) ne sont pas représentées. **Si tu modifies la base, pense à mettre ces diagrammes à jour.**
+
+---
+
+## 17. Limites connues et prochaines étapes
 
 **Mis de côté, en attente d'informations :**
 - **Paiement en ligne Airtel Money / Moov Money** : il faut un contrat avec un agrégateur (SingPay, eBilling ou PVit), ses clés d'accès et sa documentation.
@@ -603,6 +625,9 @@ Les routes `/gerante/*` sont réservées au personnel :
 - Un client ne peut ni annuler sa commande ni supprimer son compte lui-même : il passe par la boutique.
 - À la caisse, le prix de vente vient de l'écran de caisse et n'est pas revérifié par le serveur.
 - Dans les statistiques, les meilleures ventes, les catégories et les modes de paiement ne comptent que la caisse, pas les commandes en ligne ni les factures.
+- Un produit en rupture peut quand même être commandé en ligne : le stock n'est vérifié qu'au moment où la gérante confirme la commande.
+- Les prix catalogue sont enregistrés en `DECIMAL(10,2)` alors que les prix négociés sont des entiers. L'application convertit tout en FCFA entiers, mais un type unique serait plus propre.
+- Un produit déjà commandé ne peut pas être supprimé (pour garder l'historique des ventes) : pour le retirer de la vente, mets son stock à 0. Une catégorie ne peut être supprimée que vide.
 - Les e-mails partent pendant la commande, ce qui ajoute une à deux secondes d'attente.
 
 ---

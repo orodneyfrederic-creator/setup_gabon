@@ -73,7 +73,7 @@
                                         <p class="text-xs text-slate-500">{{ $mvt->created_at->format('H:i') }}</p>
                                     </td>
                                     <td class="px-4 py-3">
-                                        @if($mvt->type_mouvement === 'entree')
+                                        @if($mvt->estEntree())
                                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700">
                                                 <i class="fa-solid fa-arrow-right-to-bracket"></i> Entrée
                                             </span>
@@ -84,15 +84,15 @@
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-center">
-                                        <span class="text-sm font-black {{ $mvt->type_mouvement === 'entree' ? 'text-emerald-600' : 'text-rose-600' }}">
-                                            {{ $mvt->type_mouvement === 'entree' ? '+' : '-' }}{{ $mvt->quantite }}
+                                        <span class="text-sm font-black {{ $mvt->estEntree() ? 'text-emerald-600' : 'text-rose-600' }}">
+                                            {{ $mvt->estEntree() ? '+' : '-' }}{{ $mvt->quantite }}
                                         </span>
                                     </td>
                                     <td class="px-4 py-3">
                                         <p class="text-sm text-slate-700">{{ $mvt->motif }}</p>
                                     </td>
                                     <td class="px-4 py-3">
-                                        <p class="text-sm font-medium text-slate-800">{{ $mvt->user->prenom }} {{ $mvt->user->nom }}</p>
+                                        <p class="text-sm font-medium text-slate-800">{{ $mvt->auteur ? ($mvt->auteur->nom ?: $mvt->auteur->email) : 'Non renseigné' }}</p>
                                     </td>
                                 </tr>
                             @empty

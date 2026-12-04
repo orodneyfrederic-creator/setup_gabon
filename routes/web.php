@@ -120,7 +120,7 @@ Route::middleware(['auth:staff,web', 'role:gerante,vendeur'])->prefix('gerante')
     Route::post('pos', [PosController::class, 'store'])->name('pos.store');
     Route::get('pos/{id}/receipt', [PosController::class, 'receipt'])->name('pos.receipt');
 
-    // Commandes en ligne (confirmation, sortie de stock, vérification des paiements mobiles)
+    // Commandes en ligne (confirmation, livraison, annulation, mouvements de stock)
     Route::get('commandes', [CommandeGeranteController::class, 'index'])->name('commandes.index');
     Route::get('commandes/{commande}', [CommandeGeranteController::class, 'show'])->name('commandes.show');
     Route::patch('commandes/{commande}/statut', [CommandeGeranteController::class, 'updateStatut'])->name('commandes.statut');

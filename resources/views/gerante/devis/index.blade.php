@@ -64,7 +64,7 @@
                                 @if($d->client_entreprise)
                                     <p class="text-xs text-slate-500"><i class="fa-solid fa-building mr-1"></i> {{ $d->client_entreprise }}</p>
                                 @endif
-                                <p class="text-xs text-slate-400">{{ $d->client_telephone }}</p>
+                                <p class="text-xs text-slate-400">{{ $d->client_tel }}</p>
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <p class="text-sm font-black text-slate-900">{{ number_format($d->montant_total, 0, ',', ' ') }} FCFA</p>
