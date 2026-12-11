@@ -36,6 +36,7 @@ class AnalyticsController extends Controller
 
         // 2. Évolution Ventes (Jour par jour pour le graphique de tendance)
         $dates = [];
+        $datesIso = [];
         $salesPosData = [];
         $salesOnlineData = [];
 
@@ -43,6 +44,7 @@ class AnalyticsController extends Controller
             $date = Carbon::now()->subDays($i);
             $dateStr = $date->format('Y-m-d');
             $dates[] = $date->format('d/m');
+            $datesIso[] = $dateStr;
 
             $posSum = VentePos::whereDate('created_at', $dateStr)->sum('montant_total');
             $onlineSum = Commande::whereDate('created_at', $dateStr)
@@ -115,6 +117,7 @@ class AnalyticsController extends Controller
             'totalDevis',
             'totalFacturesPayees',
             'dates',
+            'datesIso',
             'salesPosData',
             'salesOnlineData',
             'paymentLabels',

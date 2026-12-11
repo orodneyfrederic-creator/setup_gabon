@@ -7,7 +7,7 @@
 - **RG3.** Un produit est illustré par zéro ou plusieurs images supplémentaires ; une image illustre un et un seul produit.
 - **RG4.** Un client peut passer zéro ou plusieurs commandes ; une commande est passée par zéro ou un client ayant un compte.
 - **RG5.** Une commande passée sans compte doit comporter un nom et un téléphone ; l'adresse e-mail est facultative.
-- **RG6.** Une commande contient un ou plusieurs produits ; un produit est contenu dans zéro ou plusieurs commandes.
+- **RG6.** Une commande est composée d'une ou plusieurs lignes de commande ; une ligne de commande compose une et une seule commande. Une ligne de commande concerne un et un seul produit ; un produit est concerné par zéro ou plusieurs lignes de commande.
 - **RG7.** Les conditions générales de vente doivent être acceptées pour commander ; la date d'acceptation et la version acceptée sont enregistrées avec la commande.
 - **RG8.** Une commande est d'abord « en attente ». Elle peut ensuite être confirmée, livrée ou annulée ; une commande confirmée peut être livrée ou annulée ; une commande livrée peut encore être annulée ; une annulation est définitive.
 - **RG9.** Le stock diminue lorsqu'une commande en attente est confirmée ou livrée directement, à condition d'être suffisant ; il est rétabli si cette commande est ensuite annulée.
@@ -43,7 +43,7 @@
 
 ## Correspondance avec la base de données
 
-Les 19 tables métier sont toutes représentées : 15 par une entité et 4 par une association maillée porteuse de propriétés. Le MLD compte donc 19 relations, une par table.
+Les 19 tables métier sont toutes représentées : 16 par une entité et 3 par une association maillée porteuse de propriétés. Le MLD compte donc 19 relations, une par table.
 
 | Table réelle | Dans le MCD | Relation du MLD |
 |---|---|---|
@@ -53,7 +53,7 @@ Les 19 tables métier sont toutes représentées : 15 par une entité et 4 par u
 | `produit_images` | Entité IMAGE_PRODUIT | IMAGE_PRODUIT |
 | `users` | Entité CLIENT | CLIENT |
 | `commandes` | Entité COMMANDE | COMMANDE |
-| `lignes_commandes` | Association Contenir | CONTENIR |
+| `lignes_commandes` | Entité LIGNE_COMMANDE | LIGNE_COMMANDE |
 | `staff` | Entité PERSONNEL | PERSONNEL |
 | `negociations` | Entité NEGOCIATION | NEGOCIATION |
 | `negociation_offres` | Entité OFFRE | OFFRE |
@@ -71,12 +71,12 @@ Ne sont pas représentées les 8 tables techniques de Laravel : `migrations`, `s
 
 Les 8 anciennes tables que le site n'utilisait plus (`adresses`, `paiements`, `notifications`, `conversations`, `messages`, `chat_messages`, `vente_caisses` et `ligne_vente_caisses`), toutes vides, ont été supprimées de la base le 4 décembre 2026, après sauvegarde.
 
-## Différences dues à la méthode Merise
+## Choix de modélisation et différences avec la base
 
-1. **Clé des associations maillées.** Selon la règle du cours, la clé primaire de CONTENIR, VENDRE, CHIFFRER et FACTURER est formée des clés des entités reliées. Dans la base, chaque ligne a son propre numéro (`id`). De ce fait, un même produit peut y figurer deux fois dans un devis, et donc dans sa facture.
-2. **Contenir.** Cette association relie COMMANDE, PRODUIT et NEGOCIATION, comme la table `lignes_commandes`. Dans la base, la négociation est facultative : sa clé étrangère reste vide quand le produit est vendu au prix catalogue.
+1. **Ligne de commande.** La table `lignes_commandes` relie une commande, un produit et, quand le prix a été négocié, une négociation. Comme la négociation est facultative, elle ne peut pas faire partie d'une association ternaire ni d'une clé primaire. La ligne de commande est donc une entité, LIGNE_COMMANDE, avec son propre identifiant, comme dans la base.
+2. **Clé des associations maillées.** Selon la règle du cours, la clé primaire de VENDRE, CHIFFRER et FACTURER est formée des clés des entités reliées. Dans la base, chaque ligne a son propre numéro (`id`). De ce fait, un même produit peut y figurer deux fois dans un devis, et donc dans sa facture.
 3. **Produit supprimé.** Dans la base, les lignes de vente, de devis et de facture restent enregistrées sans lien vers le produit si celui-ci est supprimé.
-4. **Générer.** La règle du cours pour une association fonctionnelle place une clé étrangère dans les deux relations. Le MLD suit la base : seule FACTURE contient la clé de DEVIS.
+4. **Générer.** Selon la règle du cours pour une association fonctionnelle, la clé primaire de chaque entité migre dans l'autre relation : DEVIS reçoit #Id_Facture et FACTURE reçoit #Id_Devis. La base, elle, ne garde que la clé du devis dans la facture (`factures.id_devis`) ; l'application retrouve la facture d'un devis à partir de cette clé.
 5. **Noms et dates.** Les propriétés portent des noms plus explicites que les colonnes. Les dates de négociation, d'offre, d'avis, de mouvement, de vente, de devis, de facture et de ticket correspondent à la colonne `created_at`.
 6. **Colonnes techniques.** `updated_at`, `email_verified_at`, `remember_token` et les autres `created_at` ne sont pas repris.
 7. **Minimums à 1.** Une commande, une vente, un devis ou une facture contient au moins un produit : c'est l'application qui l'impose, pas la base.

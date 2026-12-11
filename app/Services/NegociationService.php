@@ -92,6 +92,22 @@ class NegociationService
     }
 
     /**
+     * Prix le plus bas autorisé pour une remise à la caisse : prix catalogue diminué de la remise
+     * maximale du produit (ou de sa catégorie), sans jamais descendre sous le prix d'achat.
+     */
+    public function prixMinimumRemise(Produit $produit): int
+    {
+        $prixCatalogue = (int) $produit->prix_unitaire;
+        if ($prixCatalogue <= 0) {
+            return 0;
+        }
+
+        $prixMinimum = $this->calculerPrixPlancher($prixCatalogue, $this->getRemiseMaxPct($produit));
+
+        return min($prixCatalogue, max($prixMinimum, (int) $produit->prix_achat));
+    }
+
+    /**
      * Récupère le nombre de tours maximum applicable au produit.
      */
     public function getNbToursMax(Produit $produit): int

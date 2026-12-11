@@ -14,7 +14,10 @@ class LigneVentePos extends Model
         'designation',
         'quantite',
         'prix_unitaire',
+        'prix_catalogue_unitaire',
+        'prix_final_unitaire',
         'total_ligne',
+        'motif_remise',
     ];
 
     public function vente()

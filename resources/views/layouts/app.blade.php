@@ -744,6 +744,23 @@ function ajouterAuPanierBoutique(id, designation, prix, stockMax = 999, quantite
     }));
 }
 </script>
+
+@unless($estPersonnel)
+    {{-- BOUTON WHATSAPP FLOTTANT (boutique uniquement) : message pré-rempli avec le produit consulté --}}
+    @php
+        $surFicheProduit = request()->routeIs('produits.show') && isset($produit);
+        $messageWhatsApp = $surFicheProduit
+            ? "Bonjour SETUP-Gabon, j'ai une question sur : {$produit->designation}"
+            : 'Bonjour SETUP-Gabon, j\'ai une question.';
+    @endphp
+    <a href="https://wa.me/{{ config('boutique.whatsapp') }}?text={{ rawurlencode($messageWhatsApp) }}"
+       target="_blank" rel="noopener"
+       aria-label="Poser une question sur WhatsApp"
+       class="bouton-whatsapp group fixed right-4 sm:right-6 z-30 flex items-center gap-2 h-14 pl-4 pr-4 sm:pr-5 rounded-full bg-[#25D366] text-white shadow-lg shadow-emerald-900/20 hover:bg-[#1ebe5b] hover:shadow-xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#25D366] transition-all {{ $surFicheProduit ? 'bottom-24 lg:bottom-6' : 'bottom-5 sm:bottom-6' }}">
+        <i class="fa-brands fa-whatsapp text-[28px] leading-none" aria-hidden="true"></i>
+        <span class="hidden sm:inline text-sm font-semibold">Une question ?</span>
+    </a>
+@endunless
 @stack('scripts')
 </body>
 </html>

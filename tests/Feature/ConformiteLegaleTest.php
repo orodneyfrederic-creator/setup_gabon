@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Commande;
+use App\Models\Devis;
+use App\Models\Facture;
 use App\Models\Marque;
 use App\Models\Produit;
 use App\Models\Staff;
@@ -56,6 +58,24 @@ class ConformiteLegaleTest extends TestCase
 
         config(['boutique.rccm' => 'GA-LBV-01-2026-B12-00001']);
         $this->get(route('legal.mentions'))->assertSee('GA-LBV-01-2026-B12-00001');
+    }
+
+    public function test_les_pdf_de_devis_et_facture_affichent_les_vrais_identifiants_de_la_boutique(): void
+    {
+        config(['boutique.rccm' => 'GA-LBV-01-2021-B12-00675', 'boutique.nif' => '202101011774-V']);
+        $devis = Devis::create(['numero' => 'DEV-TEST-0001', 'client_nom' => 'Alain Mba', 'statut' => 'brouillon', 'montant_total' => 0]);
+        $facture = Facture::create(['numero' => 'FAC-TEST-0001', 'client_nom' => 'Alain Mba', 'statut' => 'emise', 'montant_total' => 0]);
+
+        foreach ([view('gerante.devis.pdf', ['devi' => $devis->load('lignes')]), view('gerante.factures.pdf', ['facture' => $facture->load('lignes')])] as $vue) {
+            $html = $vue->render();
+            $this->assertStringContainsString('GA-LBV-01-2021-B12-00675', $html);
+            $this->assertStringContainsString('202101011774-V', $html);
+            $this->assertStringContainsString(config('boutique.telephone'), $html);
+            $this->assertStringNotContainsString('XXXX', $html);
+        }
+
+        config(['boutique.rccm' => null]);
+        $this->assertStringNotContainsString('RCCM', view('gerante.devis.pdf', ['devi' => $devis])->render());
     }
 
     public function test_une_commande_sans_acceptation_des_cgv_est_refusee(): void
@@ -126,14 +146,15 @@ class ConformiteLegaleTest extends TestCase
             ->assertSee('Garantie boutique 2 semaines');
     }
 
-    public function test_le_tableau_de_bord_signale_les_informations_legales_manquantes(): void
+    public function test_le_tableau_de_bord_n_affiche_plus_la_liste_des_informations_legales(): void
     {
         config(['boutique.rccm' => null]);
         $gerante = Staff::create(['email' => 'gerante@gmail.com', 'passwd' => 'gerante241', 'role' => 'gerante']);
 
         $this->actingAs($gerante, 'staff')
             ->get(route('gerante.dashboard'))
-            ->assertSee('Informations légales à compléter avant la mise en ligne')
-            ->assertSee('Numéro RCCM (BOUTIQUE_RCCM)');
+            ->assertOk()
+            ->assertDontSee('Informations légales à compléter')
+            ->assertDontSee('BOUTIQUE_RCCM');
     }
 }

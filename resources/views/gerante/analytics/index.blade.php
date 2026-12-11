@@ -1,9 +1,16 @@
 @extends('layouts.app')
 
 @push('scripts')
-    <!-- ApexCharts CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    {{-- Graphiques Bklit UI (React), montés sur les éléments [data-graphique] --}}
+    @vite('resources/js/statistiques.tsx')
 @endpush
+
+@php
+    $evolution = ['dates' => $datesIso, 'caisse' => $salesPosData, 'enLigne' => $salesOnlineData];
+    $canaux = ['Caisse' => $caPos, 'En ligne' => $caOnline, 'Factures' => $totalFacturesPayees];
+    arsort($canaux);
+    $canalPrincipal = $caTotal > 0 ? array_key_first($canaux) : null;
+@endphp
 
 @section('content')
 
@@ -22,13 +29,13 @@
         {{-- FILTRE PÉRIODE --}}
         <form method="GET" action="{{ route('gerante.analytics.index') }}" class="flex items-center gap-2">
             <div class="inline-flex bg-white p-1 rounded-2xl border border-slate-200 shadow-xs text-xs font-bold text-slate-600">
-                <button type="submit" name="period" value="7" class="px-3 py-1.5 rounded-xl transition-all {{ $period == '7' ? 'bg-emerald-600 text-white shadow-sm' : 'hover:text-slate-900' }}">
+                <button type="submit" name="period" value="7" class="px-3 py-1.5 rounded-xl transition-all {{ $period == '7' ? 'bg-blue-700 text-white shadow-sm' : 'hover:text-slate-900' }}">
                     7 jours
                 </button>
-                <button type="submit" name="period" value="30" class="px-3 py-1.5 rounded-xl transition-all {{ $period == '30' ? 'bg-emerald-600 text-white shadow-sm' : 'hover:text-slate-900' }}">
+                <button type="submit" name="period" value="30" class="px-3 py-1.5 rounded-xl transition-all {{ $period == '30' ? 'bg-blue-700 text-white shadow-sm' : 'hover:text-slate-900' }}">
                     30 jours
                 </button>
-                <button type="submit" name="period" value="90" class="px-3 py-1.5 rounded-xl transition-all {{ $period == '90' ? 'bg-emerald-600 text-white shadow-sm' : 'hover:text-slate-900' }}">
+                <button type="submit" name="period" value="90" class="px-3 py-1.5 rounded-xl transition-all {{ $period == '90' ? 'bg-blue-700 text-white shadow-sm' : 'hover:text-slate-900' }}">
                     90 jours
                 </button>
             </div>
@@ -49,6 +56,8 @@
                     <i class="fa-solid fa-wallet"></i>
                 </div>
             </div>
+            <p class="mt-3 text-[11px] text-slate-500">Cumul sur la période</p>
+            <div class="mt-1 -mx-1" data-graphique="tendance" data-valeurs='@json($evolution)' aria-label="Tendance du chiffre d'affaires jour par jour"></div>
             <dl class="mt-3 grid grid-cols-3 gap-2 text-[11px] border-t border-slate-100 pt-2">
                 <div>
                     <dt class="text-slate-500">Caisse</dt>
@@ -102,20 +111,24 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Canal Principal</p>
-                    <p class="text-xl font-black text-emerald-700 mt-1">Caisse POS</p>
+                    <p class="text-xl font-black text-emerald-700 mt-1">{{ $canalPrincipal ?? 'Aucune vente' }}</p>
                 </div>
                 <div class="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl shrink-0">
                     <i class="fa-solid fa-store"></i>
                 </div>
             </div>
             <div class="mt-3 text-[11px] text-slate-500 font-semibold border-t border-slate-100 pt-2">
-                Génération automatique du bilan
+                @if($canalPrincipal)
+                    {{ round($canaux[$canalPrincipal] / $caTotal * 100) }} % du chiffre d'affaires de la période
+                @else
+                    Aucun encaissement sur la période
+                @endif
             </div>
         </div>
 
     </div>
 
-    {{-- GRAPHIQUES PRINCIPAUX APEXCHARTS --}}
+    {{-- GRAPHIQUES PRINCIPAUX (Bklit UI) --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
 
         {{-- Graphique Évolution du Chiffre d'Affaires --}}
@@ -123,28 +136,32 @@
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h2 class="font-black text-slate-800 text-sm flex items-center gap-2">
-                        <i class="fa-solid fa-chart-area text-emerald-600"></i>
-                        Évolution des ventes (FCFA)
+                        <i class="fa-solid fa-chart-column text-blue-700"></i>
+                        Évolution des ventes
                     </h2>
-                    <p class="text-[11px] text-slate-400">Comparatif ventes Caisse (POS) vs Ventes en ligne sur les {{ $period }} derniers jours</p>
+                    <p class="text-[11px] text-slate-400">Caisse et commandes en ligne confirmées, sur les {{ $period }} derniers jours (FCFA)</p>
                 </div>
             </div>
 
-            <div id="chart-evolution" class="w-full h-72"></div>
+            @if(array_sum($salesPosData) + array_sum($salesOnlineData) > 0)
+                <div class="w-full min-h-72" data-graphique="evolution" data-valeurs='@json($evolution)'></div>
+            @else
+                <p class="h-72 flex items-center justify-center text-center text-sm text-slate-500">Aucune vente sur la période.</p>
+            @endif
         </div>
 
         {{-- Graphique Donut : Répartition des modes de paiement --}}
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
             <div class="mb-4">
                 <h2 class="font-black text-slate-800 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-pie-chart text-blue-600"></i>
+                    <i class="fa-solid fa-chart-pie text-blue-700"></i>
                     Modes de paiement (POS)
                 </h2>
                 <p class="text-[11px] text-slate-400">Ventilation par méthode de règlement</p>
             </div>
 
             @if(count($paymentData) > 0)
-                <div id="chart-payments" class="w-full h-72 flex items-center justify-center"></div>
+                <div class="w-full min-h-72" data-graphique="paiements" data-valeurs='@json(['libelles' => $paymentLabels, 'valeurs' => $paymentData])'></div>
             @else
                 <p class="h-72 flex items-center justify-center text-center text-sm text-slate-500">Aucune vente en caisse sur la période.</p>
             @endif
@@ -159,14 +176,14 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
             <div class="mb-4">
                 <h2 class="font-black text-slate-800 text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-chart-bar text-blue-600"></i>
+                    <i class="fa-solid fa-chart-bar text-blue-700"></i>
                     Ventes par catégorie
                 </h2>
                 <p class="text-[11px] text-slate-400">Chiffre d'affaires en caisse par catégorie</p>
             </div>
 
             @if(count($catData) > 0)
-                <div id="chart-categories" class="w-full h-64"></div>
+                <div class="w-full min-h-64" data-graphique="categories" data-valeurs='@json(['libelles' => $catLabels, 'valeurs' => array_map('floatval', $catData)])'></div>
             @else
                 <p class="h-64 flex items-center justify-center text-center text-sm text-slate-500">Aucune vente en caisse sur la période.</p>
             @endif
@@ -225,127 +242,5 @@
 
     </div>
 
-    {{-- CONFIGURATION JS DES GRAPHIQUES APEXCHARTS --}}
-    @push('scripts')
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            
-            // 1. Graphique d'Évolution (Area Chart)
-            const optionsEvolution = {
-                chart: {
-                    type: 'area',
-                    height: 280,
-                    toolbar: { show: false },
-                    fontFamily: 'Figtree, sans-serif'
-                },
-                series: [
-                    { name: 'Caisse', data: @json($salesPosData) },
-                    { name: 'En ligne', data: @json($salesOnlineData) }
-                ],
-                xaxis: {
-                    categories: @json($dates),
-                    labels: { style: { colors: '#94a3b8', fontSize: '11px' } }
-                },
-                yaxis: {
-                    labels: {
-                        formatter: function (value) {
-                            return new Intl.NumberFormat('fr-FR').format(value) + ' F';
-                        },
-                        style: { colors: '#94a3b8', fontSize: '11px' }
-                    }
-                },
-                colors: ['#1c9150', '#283888'],
-                fill: {
-                    type: 'gradient',
-                    gradient: { opacityFrom: 0.4, opacityTo: 0.05 }
-                },
-                stroke: { curve: 'smooth', width: 2 },
-                dataLabels: { enabled: false },
-                tooltip: {
-                    y: {
-                        formatter: function (val) {
-                            return new Intl.NumberFormat('fr-FR').format(val) + ' FCFA';
-                        }
-                    }
-                }
-            };
-            new ApexCharts(document.querySelector("#chart-evolution"), optionsEvolution).render();
-
-            // 2. Graphique Répartition Paiements (Donut Chart)
-            const paymentSeries = @json($paymentData).map(Number);
-            const optionsPayments = {
-                chart: {
-                    type: 'donut',
-                    height: 280,
-                    fontFamily: 'Figtree, sans-serif'
-                },
-                series: paymentSeries,
-                labels: @json($paymentLabels),
-                colors: ['#283888', '#1c9150', '#e0ad06', '#6578c2', '#9299ad'],
-                legend: { position: 'bottom', fontSize: '12px' },
-                tooltip: {
-                    y: {
-                        formatter: function (val) {
-                            return new Intl.NumberFormat('fr-FR').format(val) + ' FCFA';
-                        }
-                    }
-                },
-                plotOptions: {
-                    pie: {
-                        donut: {
-                            size: '65%'
-                        }
-                    }
-                }
-            };
-            if (document.querySelector("#chart-payments")) { new ApexCharts(document.querySelector("#chart-payments"), optionsPayments).render(); }
-
-            // 3. Graphique Ventes par Catégorie (Bar Chart)
-            const optionsCategories = {
-                chart: {
-                    type: 'bar',
-                    height: 250,
-                    toolbar: { show: false },
-                    fontFamily: 'Figtree, sans-serif'
-                },
-                series: [{
-                    name: 'Total CA',
-                    data: @json($catData)
-                }],
-                xaxis: {
-                    categories: @json($catLabels),
-                    tickAmount: 4,
-                    labels: {
-                        style: { colors: '#94a3b8', fontSize: '11px' },
-                        formatter: function (valeur) {
-                            const nombre = Number(valeur);
-                            if (nombre >= 1000000) { return (nombre / 1000000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' M'; }
-                            if (nombre >= 1000) { return Math.round(nombre / 1000).toLocaleString('fr-FR') + ' k'; }
-                            return nombre.toLocaleString('fr-FR');
-                        }
-                    }
-                },
-                colors: ['#283888'],
-                plotOptions: {
-                    bar: {
-                        borderRadius: 6,
-                        horizontal: true,
-                        barHeight: '50%'
-                    }
-                },
-                dataLabels: { enabled: false },
-                tooltip: {
-                    y: {
-                        formatter: function (val) {
-                            return new Intl.NumberFormat('fr-FR').format(val) + ' FCFA';
-                        }
-                    }
-                }
-            };
-            if (document.querySelector("#chart-categories")) { new ApexCharts(document.querySelector("#chart-categories"), optionsCategories).render(); }
-
-        });
-    </script>
-    @endpush
 
 @endsection

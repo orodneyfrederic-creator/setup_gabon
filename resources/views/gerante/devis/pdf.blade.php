@@ -141,8 +141,12 @@
     <img src="{{ $bgSrc }}" style="position: fixed; top: -16mm; left: -14mm; width: 210mm; height: 297mm; z-index: -1000;">
     @endif
 
+    @php($boutique = config('boutique'))
+
     <div class="footer">
-        N° NIF : XXXXXXXXXX — N° RCCM : XXXXXXXXX — SETUP-GABON — Libreville, Gabon
+        @if($boutique['nif'])N° NIF : {{ $boutique['nif'] }} — @endif
+        @if($boutique['rccm'])N° RCCM : {{ $boutique['rccm'] }} — @endif
+        {{ $boutique['nom_commercial'] }} — {{ $boutique['adresse'] }}
     </div>
 
     <div class="invoice-box">
@@ -180,12 +184,12 @@
                     <table>
                         <tr>
                             <td>
-                                <div class="block-title">SETUP-GABON (SARL)</div>
-                                Libreville, Gabon<br>
-                                +241 00 00 00 00<br>
-                                contact@setup-gabon.com<br>
-                                N°&nbsp;NIF&nbsp;: XXXXXXXXXX<br>
-                                N°&nbsp;RCCM&nbsp;: XXXXXXXXX
+                                <div class="block-title">{{ $boutique['nom_commercial'] }}@if($boutique['forme_juridique']) ({{ $boutique['forme_juridique'] }})@endif</div>
+                                {{ $boutique['adresse'] }}<br>
+                                {{ $boutique['telephone'] }}<br>
+                                {{ $boutique['email'] }}
+                                @if($boutique['nif'])<br>N°&nbsp;NIF&nbsp;: {{ $boutique['nif'] }}@endif
+                                @if($boutique['rccm'])<br>N°&nbsp;RCCM&nbsp;: {{ $boutique['rccm'] }}@endif
                             </td>
                             <td class="client-col">
                                 <div class="block-title">{{ $devi->client_nom }}</div>

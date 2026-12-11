@@ -7,8 +7,8 @@
 |
 | Ces informations alimentent les pages légales (mentions légales, CGV,
 | confidentialité, retours et garanties). Les identifiants officiels se
-| renseignent dans le fichier .env dès qu'ils sont obtenus : tant qu'un
-| champ obligatoire est vide, une alerte s'affiche dans l'espace gérante.
+| renseignent dans le fichier .env dès qu'ils sont obtenus (liste dans
+| docs/informations-legales-a-completer.md).
 |
 */
 

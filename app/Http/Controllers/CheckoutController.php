@@ -71,6 +71,11 @@ class CheckoutController extends Controller
             return back()->withInput()->with('error', 'Votre panier ne contient aucun article.');
         }
 
+        $problemesStock = $this->verifierStock($cartItems);
+        if (! empty($problemesStock)) {
+            return back()->withInput()->with('error', 'Stock insuffisant : '.implode(' ', $problemesStock).' Modifiez votre panier puis validez de nouveau.');
+        }
+
         DB::beginTransaction();
         try {
             $totalMontant = 0;
@@ -188,6 +193,35 @@ class CheckoutController extends Controller
             ->to($commande->urlSuivi())
             ->with('commande_confirmee', true)
             ->with('whatsapp_url', $this->lienWhatsApp($commande, $lignes));
+    }
+
+    /**
+     * Compare les quantités du panier au stock réel, produit par produit (un même produit peut
+     * figurer deux fois : au prix catalogue et au prix négocié). Le panier est mémorisé dans le
+     * navigateur et peut dater de plusieurs jours : le stock affiché alors n'est plus fiable.
+     *
+     * @param  array<int, array{id?: mixed, quantite?: mixed}>  $cartItems
+     * @return list<string> un message par produit en rupture ou en quantité insuffisante
+     */
+    private function verifierStock(array $cartItems): array
+    {
+        $quantitesDemandees = [];
+        foreach ($cartItems as $item) {
+            $idProduit = (int) ($item['id'] ?? 0);
+            $quantitesDemandees[$idProduit] = ($quantitesDemandees[$idProduit] ?? 0) + max(1, (int) ($item['quantite'] ?? 1));
+        }
+
+        $problemes = [];
+        foreach (Produit::whereIn('id', array_keys($quantitesDemandees))->get() as $produit) {
+            $demande = $quantitesDemandees[$produit->id];
+            if ($produit->quantite <= 0) {
+                $problemes[] = "« {$produit->designation} » n'est plus en stock, retirez-le du panier.";
+            } elseif ($demande > $produit->quantite) {
+                $problemes[] = "« {$produit->designation} » : il n'en reste que {$produit->quantite}, vous en demandez {$demande}.";
+            }
+        }
+
+        return $problemes;
     }
 
     /**

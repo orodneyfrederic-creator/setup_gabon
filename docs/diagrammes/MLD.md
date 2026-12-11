@@ -15,7 +15,7 @@ Dans une relation issue d'une association maillée, la clé primaire est formée
 
 **COMMANDE** (<u>Id_Commande</u>, #Id_Client, Date_Commande, Statut_Commande, Montant_Commande, Nom_contact, Tel_contact, Email_contact, Jeton_suivi, Adresse_livraison, Methode_paiement_Commande, Date_acceptation_CGV, Version_CGV) ;
 
-**CONTENIR** (<u>#Id_Commande</u>, <u>#Id_Produit</u>, <u>#Id_Negociation</u>, Quantite_commandee, Prix_unitaire_commande, Prix_catalogue_commande, Prix_final_commande) ;
+**LIGNE_COMMANDE** (<u>Id_Ligne</u>, #Id_Commande, #Id_Produit, #Id_Negociation, Quantite_commandee, Prix_unitaire_commande, Prix_catalogue_commande, Prix_final_commande) ;
 
 **PERSONNEL** (<u>Id_Personnel</u>, Nom_Personnel, Email_Personnel, Mot_de_passe_Personnel, Role_Personnel, Actif) ;
 
@@ -31,7 +31,7 @@ Dans une relation issue d'une association maillée, la clé primaire est formée
 
 **VENDRE** (<u>#Id_Vente</u>, <u>#Id_Produit</u>, Designation_vendue, Quantite_vendue, Prix_vente, Prix_catalogue_vente, Prix_final_vente, Total_ligne_vente, Motif_remise) ;
 
-**DEVIS** (<u>Id_Devis</u>, Numero_Devis, Date_Devis, Nom_client_Devis, Email_client_Devis, Tel_client_Devis, Entreprise_Devis, Statut_Devis, Notes_Devis, Date_validite, Montant_Devis) ;
+**DEVIS** (<u>Id_Devis</u>, #Id_Facture, Numero_Devis, Date_Devis, Nom_client_Devis, Email_client_Devis, Tel_client_Devis, Entreprise_Devis, Statut_Devis, Notes_Devis, Date_validite, Montant_Devis) ;
 
 **CHIFFRER** (<u>#Id_Devis</u>, <u>#Id_Produit</u>, Designation_devis, Quantite_devis, Prix_devis, Prix_catalogue_devis, Prix_final_devis, Total_ligne_devis) ;
 

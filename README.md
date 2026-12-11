@@ -96,6 +96,9 @@ La négociation est réservée aux clients qui ont un compte : le visiteur est i
    - **une note** pour la boutique (facultatif).
 4. Il choisit **son mode de paiement** : espèces, Airtel Money ou Moov Money. Rien n'est payé sur le site : il règle à la livraison ou en boutique.
 5. Il coche l'acceptation des **conditions générales de vente** (lien vers les CGV), puis clique sur **Confirmer la commande**.
+6. **Le site vérifie le stock à ce moment-là.** S'il n'y a pas assez d'un produit (par exemple un panier gardé plusieurs jours), la commande est refusée avec un message clair : « il n'en reste que 2, vous en demandez 5 » ou « n'est plus en stock ». Le client corrige son panier et recommence.
+
+Sur toutes les pages de la boutique, **un bouton WhatsApp vert** reste en bas à droite. Sur une fiche produit, le message est déjà rempli avec le nom du produit (« j'ai une question sur : HP Probook 440 G8 »). Il n'apparaît pas dans l'espace gérante.
 
 ### 2.5 Juste après la commande
 
@@ -212,8 +215,7 @@ Elle y trouve d'un coup d'œil :
 - le nombre de clients, de commandes et de produits ;
 - **les commandes en attente** et **les négociations à traiter** ;
 - **les alertes de stock** : produits arrivés à leur seuil d'alerte ;
-- les 5 dernières commandes ;
-- **un encadré « Conformité »** qui liste les informations légales encore manquantes (RCCM, NIF, hébergeur, APDPVP…). Il disparaît quand tout est renseigné.
+- les 5 dernières commandes.
 
 ### 5.3 Traiter une commande en ligne (`/gerante/commandes`)
 
@@ -263,9 +265,10 @@ Une modification est visible tout de suite sur la vitrine.
 
 Pour les ventes au comptoir :
 1. Elle ajoute les produits vendus au panier de caisse.
-2. Elle choisit le moyen de paiement : espèces, carte ou mobile money.
-3. Elle valide. Le stock diminue tout de suite, et la vente reçoit un numéro (`POS-…`).
-4. **Le ticket de caisse** s'affiche, prêt à imprimer.
+2. **Remise (facultatif)** : le lien « Remise » d'une ligne permet de saisir un prix accordé et un motif obligatoire (« client fidèle »…). L'écran affiche le prix minimum autorisé : le prix catalogue moins la remise maximale du produit (ou de sa catégorie, 2 % par défaut), sans jamais descendre sous le prix d'achat.
+3. Elle choisit le moyen de paiement : espèces, carte ou mobile money.
+4. Elle valide. **Le serveur reprend le prix du catalogue** et revérifie la remise : un prix modifié dans le navigateur est ignoré, une remise trop forte ou sans motif est refusée. Le stock diminue tout de suite, et la vente reçoit un numéro (`POS-…`).
+5. **Le ticket de caisse** s'affiche, prêt à imprimer. Une ligne remisée indique le prix catalogue et le motif.
 
 ### 5.8 Devis et factures
 
@@ -306,10 +309,13 @@ La liste des clients qui ont un compte, avec pour chacun ses coordonnées et l'h
 
 Sur 7, 30 ou 90 jours :
 - **le chiffre d'affaires**, réparti entre la caisse, les commandes en ligne (confirmées ou livrées) et les factures payées ;
-- son évolution dans le temps ;
+- son évolution dans le temps, en barres empilées caisse / en ligne : une barre par jour sur 7 et 30 jours, une par semaine sur 90 jours ;
+- une petite courbe du chiffre d'affaires cumulé et le canal principal (celui qui rapporte le plus sur la période) ;
 - les 5 produits les plus vendus, les ventes par catégorie et la répartition par mode de paiement. Attention, ces trois graphiques ne comptent pour l'instant que les ventes en caisse.
 
 Sans vente sur la période, les graphiques l'indiquent clairement au lieu d'afficher des chiffres inventés.
+
+Les graphiques utilisent [Bklit UI](https://bklit.com) (React, licence MIT). Leur code est dans `resources/js/components/charts/` et la page dans `resources/js/statistiques.tsx`. React n'est chargé que sur cette page. **Après une modification, ou sur le serveur, lance `npm ci` puis `npm run build`.**
 
 ### 5.13 Personnel (`/gerante/personnel`)
 
@@ -391,7 +397,7 @@ Elles s'affichent sur le site (CGV, fiches produits) et sont toutes dans [config
 
 Pages déjà en place : [CGV](resources/views/legal/cgv.blade.php), mentions légales, politique de confidentialité, retours et garanties. Elles sont liées en bas de chaque page.
 
-**Ce qui manque encore**, et que seule la boutique peut fournir :
+La liste à jour de ce qui reste à fournir se trouve dans [docs/informations-legales-a-completer.md](docs/informations-legales-a-completer.md). Les variables concernées :
 
 | Information | Variable du `.env` |
 |---|---|
@@ -406,7 +412,7 @@ Dès qu'une information est obtenue :
 1. Remplis la ligne correspondante dans le `.env` (en local et sur le serveur).
 2. Lance `php artisan config:clear`.
 
-Elle apparaît alors sur les pages légales, et l'alerte du tableau de bord disparaît.
+Elle apparaît alors sur les pages légales, les devis et les factures.
 
 Fais aussi relire les pages légales par un juriste avant le lancement : elles ont été rédigées avec soin, mais ce n'est pas un avis d'avocat.
 
@@ -486,6 +492,8 @@ Après toute modification du `.env`, lance `php artisan config:clear`.
 
 ## 13. Mettre en ligne
 
+> **Hébergement sur InfinityFree (sans SSH) :** suis le guide pas à pas [docs/hebergement-infinityfree.md](docs/hebergement-infinityfree.md). Les étapes ci-dessous concernent un hébergeur avec accès SSH.
+
 ### La première fois
 
 1. Choisis un hébergeur qui propose PHP 8.3, MySQL et un accès SSH, et note son nom et son adresse pour `BOUTIQUE_HEBERGEUR_*`.
@@ -512,7 +520,7 @@ php artisan view:cache
 - [ ] `APP_ENV=production` et `APP_DEBUG=false`. Sinon, au moindre bug, les visiteurs voient le code et les réglages.
 - [ ] Le site passe en HTTPS.
 - [ ] Les lignes `MAIL_*` sont dans le `.env` du serveur. Pour tester : passe une commande avec ton propre e-mail.
-- [ ] Les `BOUTIQUE_*` sont remplis, et le tableau de bord n'affiche plus d'alerte de conformité.
+- [ ] Les `BOUTIQUE_*` sont remplis (voir [docs/informations-legales-a-completer.md](docs/informations-legales-a-completer.md)).
 - [ ] L'extension PHP GD est activée. Sans elle, les aperçus WhatsApp utilisent la photo d'origine, parfois trop lourde pour s'afficher.
 - [ ] Le mot de passe de la gérante a été changé.
 - [ ] `sitemap.xml` est déclaré dans Google Search Console.
@@ -599,7 +607,7 @@ Les diagrammes de l'application sont dans [docs/diagrammes/](docs/diagrammes/), 
 
 | Fichier | Contenu |
 |---|---|
-| `01-MCD.drawio` | Modèle conceptuel (Merise), en 3 pages : 15 entités et 19 associations, dont 4 maillées porteuses de propriétés |
+| `01-MCD.drawio` | Modèle conceptuel (Merise), en 3 pages : 16 entités et 21 associations, dont 3 maillées porteuses de propriétés |
 | `02-MLD.drawio` | Modèle logique en notation textuelle, en 2 pages : une relation par table, clé primaire soulignée, clés étrangères précédées de # |
 | `MLD.md` | Le même MLD en texte, à copier dans un document |
 | `regles_de_gestion.md` | Les règles de gestion (RG1 à RG32), la correspondance avec les tables et les différences avec la méthode Merise |
@@ -610,7 +618,7 @@ Les diagrammes de l'application sont dans [docs/diagrammes/](docs/diagrammes/), 
 | `08-etats.drawio` | Cycles de vie : commande, négociation, devis, facture, ticket SAV et avis |
 | `09-deploiement.drawio` | Serveur web, base MySQL, Gmail, WhatsApp et CDN, avec les protocoles |
 
-Le MCD et le MLD représentent les 19 tables métier de la base MySQL : 15 deviennent des entités et 4 (lignes de commande, de caisse, de devis et de facture) des associations maillées. Les 8 tables techniques de Laravel (sessions, cache, files d'attente, migrations…) ne sont pas représentées. **Si tu modifies la base, pense à mettre ces diagrammes à jour.**
+Le MCD et le MLD représentent les 19 tables métier de la base MySQL : 16 deviennent des entités (dont LIGNE_COMMANDE, car une ligne peut être reliée à une négociation) et 3 (lignes de caisse, de devis et de facture) des associations maillées. Les 8 tables techniques de Laravel (sessions, cache, files d'attente, migrations…) ne sont pas représentées. **Si tu modifies la base, pense à mettre ces diagrammes à jour.**
 
 ---
 
@@ -623,9 +631,8 @@ Le MCD et le MLD représentent les 19 tables métier de la base MySQL : 15 devie
 **Limites actuelles :**
 - Les clients sans compte n'apparaissent pas dans l'écran « Clients » et ne peuvent pas laisser d'avis.
 - Un client ne peut ni annuler sa commande ni supprimer son compte lui-même : il passe par la boutique.
-- À la caisse, le prix de vente vient de l'écran de caisse et n'est pas revérifié par le serveur.
 - Dans les statistiques, les meilleures ventes, les catégories et les modes de paiement ne comptent que la caisse, pas les commandes en ligne ni les factures.
-- Un produit en rupture peut quand même être commandé en ligne : le stock n'est vérifié qu'au moment où la gérante confirme la commande.
+- Une commande en attente ne réserve pas le stock : deux clients peuvent commander le dernier exemplaire le même jour. Le stock est vérifié à la commande, puis de nouveau quand la gérante confirme.
 - Les prix catalogue sont enregistrés en `DECIMAL(10,2)` alors que les prix négociés sont des entiers. L'application convertit tout en FCFA entiers, mais un type unique serait plus propre.
 - Un produit déjà commandé ne peut pas être supprimé (pour garder l'historique des ventes) : pour le retirer de la vente, mets son stock à 0. Une catégorie ne peut être supprimée que vide.
 - Les e-mails partent pendant la commande, ce qui ajoute une à deux secondes d'attente.

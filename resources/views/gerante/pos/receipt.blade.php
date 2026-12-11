@@ -46,6 +46,9 @@
                         <div class="flex-1 min-w-0">
                             <p class="text-sm font-semibold text-slate-800">{{ $ligne->designation }}</p>
                             <p class="text-xs text-slate-400">{{ number_format($ligne->prix_unitaire, 0, ',', ' ') }} FCFA × {{ $ligne->quantite }}</p>
+                            @if($ligne->motif_remise && $ligne->prix_catalogue_unitaire > $ligne->prix_final_unitaire)
+                                <p class="text-xs text-blue-700">Remise : prix catalogue {{ number_format($ligne->prix_catalogue_unitaire, 0, ',', ' ') }} FCFA ({{ $ligne->motif_remise }})</p>
+                            @endif
                         </div>
                         <p class="text-sm font-black text-slate-900 shrink-0">{{ number_format($ligne->total_ligne, 0, ',', ' ') }} FCFA</p>
                     </div>

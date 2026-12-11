@@ -169,4 +169,31 @@ class CommandeSansCompteTest extends TestCase
         $this->assertNull($commande->fresh()->id_ut);
         $this->assertSame('Paul Obame', $commande->fresh()->nomClient());
     }
+
+    public function test_une_commande_depassant_le_stock_est_refusee_avec_la_quantite_restante(): void
+    {
+        $reponse = $this->post(route('checkout.store'), $this->formulaire([
+            'items' => json_encode([['id' => $this->produit->id, 'quantite' => 7]]),
+        ]));
+
+        $reponse->assertRedirect()->assertSessionHas('error', fn (string $message) => str_contains($message, "il n'en reste que 5, vous en demandez 7"));
+        $this->assertDatabaseCount('commandes', 0);
+    }
+
+    public function test_un_produit_en_rupture_ne_peut_pas_etre_commande(): void
+    {
+        $this->produit->update(['quantite' => 0]);
+
+        $this->post(route('checkout.store'), $this->formulaire())
+            ->assertSessionHas('error', fn (string $message) => str_contains($message, "n'est plus en stock"));
+        $this->assertDatabaseCount('commandes', 0);
+    }
+
+    public function test_le_stock_est_verifie_sur_le_total_d_un_meme_produit_present_deux_fois(): void
+    {
+        $this->post(route('checkout.store'), $this->formulaire([
+            'items' => json_encode([['id' => $this->produit->id, 'quantite' => 3], ['id' => $this->produit->id, 'quantite' => 3]]),
+        ]))->assertSessionHas('error', fn (string $message) => str_contains($message, 'vous en demandez 6'));
+        $this->assertDatabaseCount('commandes', 0);
+    }
 }

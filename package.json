@@ -7,9 +7,19 @@
         "dev": "vite"
     },
     "devDependencies": {
+        "@number-flow/react": "^0.6.2",
         "@tailwindcss/vite": "^4.0.0",
+        "@vitejs/plugin-react": "^6.3.1",
+        "clsx": "^2.1.1",
         "concurrently": "^10.0.3",
+        "d3-array": "^3.2.5",
+        "d3-scale": "^4.0.3",
+        "d3-shape": "^3.2.1",
         "laravel-vite-plugin": "^3.1",
+        "motion": "^15.0.1",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "tailwind-merge": "^3.7.3",
         "tailwindcss": "^4.0.0",
         "vite": "^8.0.0"
     },

@@ -45,7 +45,7 @@
                 @forelse($produits as $produit)
                     <button
                         type="button"
-                        onclick='ajouterAuPanier({{ $produit->id }}, {{ json_encode($produit->designation) }}, {{ $produit->prix_unitaire }}, {{ $produit->quantite }})'
+                        onclick='ajouterAuPanier({{ $produit->id }}, {{ json_encode($produit->designation) }}, {{ $produit->prix_unitaire }}, {{ $produit->quantite }}, {{ $prixMinimums[$produit->id] }})'
                         class="bg-white border border-slate-200 rounded-xl p-2.5 text-left hover:border-blue-400 hover:shadow-md active:scale-[0.98] transition group"
                         id="produit-btn-{{ $produit->id }}"
                     >
@@ -183,7 +183,11 @@
             sessionStorage.setItem('pos_panier', JSON.stringify(panier));
         }
 
-        function ajouterAuPanier(id, designation, prix, stockMax) {
+        const formatFcfa = (montant) => Number(montant).toLocaleString('fr-FR') + ' FCFA';
+        const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const prixFinal = (item) => item.prix_remise ?? item.prix_unitaire;
+
+        function ajouterAuPanier(id, designation, prix, stockMax, prixMin) {
             if (panier[id]) {
                 if (panier[id].quantite >= stockMax) {
                     alert('Stock maximum atteint pour ce produit (' + stockMax + ' disponible).');
@@ -191,7 +195,7 @@
                 }
                 panier[id].quantite++;
             } else {
-                panier[id] = { id, designation, prix_unitaire: prix, quantite: 1, stockMax };
+                panier[id] = { id, designation, prix_unitaire: prix, quantite: 1, stockMax, prixMin, prix_remise: null, motif_remise: '' };
             }
             mettreAJourPanier();
         }
@@ -205,6 +209,44 @@
                 panier[id].quantite = panier[id].stockMax;
             }
             mettreAJourPanier();
+        }
+
+        // Remise à la caisse : prix accordé entre le prix minimum autorisé et le prix catalogue, motif obligatoire
+        function basculerRemise(id) {
+            const item = panier[id];
+            if (!item) { return; }
+            item.remiseOuverte = !item.remiseOuverte;
+            if (!item.remiseOuverte) {
+                item.prix_remise = null;
+                item.motif_remise = '';
+            }
+            mettreAJourPanier();
+        }
+
+        function definirPrixRemise(id, valeur) {
+            const item = panier[id];
+            const prix = parseInt(valeur, 10);
+            item.prix_remise = Number.isFinite(prix) && prix < item.prix_unitaire ? prix : null;
+            const alerte = document.getElementById('alerte-remise-' + id);
+            const tropBas = item.prix_remise !== null && item.prix_remise < item.prixMin;
+            alerte.classList.toggle('hidden', !tropBas);
+            mettreAJourTotaux();
+        }
+
+        function definirMotifRemise(id, valeur) {
+            panier[id].motif_remise = valeur;
+            sauvegarderPanier();
+        }
+
+        function mettreAJourTotaux() {
+            const articles = Object.values(panier);
+            const total = articles.reduce((somme, item) => somme + prixFinal(item) * item.quantite, 0);
+            articles.forEach(item => {
+                const cellule = document.getElementById('sous-total-' + item.id);
+                if (cellule) { cellule.textContent = formatFcfa(prixFinal(item) * item.quantite); }
+            });
+            document.getElementById('panier-total').textContent = formatFcfa(total);
+            sauvegarderPanier();
         }
 
         function viderPanier() {
@@ -242,29 +284,47 @@
             liste.innerHTML = '';
 
             articles.forEach(item => {
-                const sousTotal = item.prix_unitaire * item.quantite;
+                const sousTotal = prixFinal(item) * item.quantite;
+                const remisePossible = item.prixMin < item.prix_unitaire;
                 total += sousTotal;
                 nbArticles += item.quantite;
 
                 const row = document.createElement('div');
-                row.className = 'flex items-center gap-2 px-4 py-3';
+                row.className = 'px-4 py-3';
                 row.innerHTML = `
+                    <div class="flex items-center gap-2">
                     <div class="flex-1 min-w-0">
-                        <p class="text-xs font-semibold text-slate-800 truncate">${item.designation}</p>
-                        <p class="text-[11px] text-slate-400">${Number(item.prix_unitaire).toLocaleString('fr-FR')} FCFA × ${item.quantite}</p>
+                        <p class="text-xs font-semibold text-slate-800 truncate">${echapper(item.designation)}</p>
+                        <p class="text-[11px] text-slate-400">${formatFcfa(item.prix_unitaire)} × ${item.quantite}
+                            ${remisePossible ? `<button type="button" onclick="basculerRemise(${item.id})" class="ml-1 font-semibold text-blue-700 hover:underline">${item.remiseOuverte ? 'Annuler la remise' : 'Remise'}</button>` : ''}
+                        </p>
                     </div>
                     <div class="flex items-center gap-1">
                         <button type="button" onclick="modifierQuantite(${item.id}, -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-red-100 hover:text-red-600 text-slate-600 text-xs font-black flex items-center justify-center transition-colors">−</button>
                         <span class="text-xs font-bold text-slate-700 w-5 text-center">${item.quantite}</span>
                         <button type="button" onclick="modifierQuantite(${item.id}, 1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-600 text-xs font-black flex items-center justify-center transition-colors">+</button>
                     </div>
-                    <p class="text-xs font-black text-emerald-700 w-20 text-right">${Number(sousTotal).toLocaleString('fr-FR')} FCFA</p>
+                    <p id="sous-total-${item.id}" class="text-xs font-black text-emerald-700 w-20 text-right">${formatFcfa(sousTotal)}</p>
+                    </div>
+                    ${item.remiseOuverte ? `
+                    <div class="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-blue-50/60 p-2">
+                        <label class="text-[11px] font-semibold text-slate-600">Prix accordé (FCFA)
+                            <input type="number" min="${item.prixMin}" max="${item.prix_unitaire}" step="1" value="${item.prix_remise ?? ''}" placeholder="${item.prixMin}"
+                                   oninput="definirPrixRemise(${item.id}, this.value)" class="mt-0.5 w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs">
+                        </label>
+                        <label class="text-[11px] font-semibold text-slate-600">Motif (obligatoire)
+                            <input type="text" maxlength="255" value="${echapper(item.motif_remise)}" placeholder="Client fidèle…"
+                                   oninput="definirMotifRemise(${item.id}, this.value)" class="mt-0.5 w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs">
+                        </label>
+                        <p class="col-span-2 text-[11px] text-slate-500">Prix minimum autorisé : <strong>${formatFcfa(item.prixMin)}</strong></p>
+                        <p id="alerte-remise-${item.id}" class="col-span-2 text-[11px] font-semibold text-rose-700 ${item.prix_remise !== null && item.prix_remise < item.prixMin ? '' : 'hidden'}">Remise trop forte : le prix ne peut pas descendre sous ${formatFcfa(item.prixMin)}.</p>
+                    </div>` : ''}
                 `;
                 liste.appendChild(row);
             });
 
             count.textContent = nbArticles + (nbArticles > 1 ? ' articles' : ' article');
-            totalEl.textContent = Number(total).toLocaleString('fr-FR') + ' FCFA';
+            totalEl.textContent = formatFcfa(total);
             sauvegarderPanier();
         }
 
@@ -274,11 +334,17 @@
                 alert('Le panier est vide. Ajoutez au moins un produit avant d\'encaisser.');
                 return false;
             }
+            const remiseInvalide = articles.find(item => item.prix_remise !== null && (item.prix_remise < item.prixMin || !item.motif_remise.trim()));
+            if (remiseInvalide) {
+                alert('Remise sur « ' + remiseInvalide.designation + ' » : le prix doit être d\'au moins ' + formatFcfa(remiseInvalide.prixMin) + ' et le motif est obligatoire.');
+                return false;
+            }
+            // Seuls le produit, la quantité et la remise éventuelle sont envoyés : le serveur reprend le prix du catalogue
             document.getElementById('panier-data').value = JSON.stringify(articles.map(item => ({
                 id: item.id,
-                designation: item.designation,
-                prix_unitaire: item.prix_unitaire,
                 quantite: item.quantite,
+                prix_remise: item.prix_remise,
+                motif_remise: item.motif_remise,
             })));
             return true;
         }
